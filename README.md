@@ -28,6 +28,18 @@ Skill authors return `ProgramOutput` and `CheckedVerdict` through the Wasm expor
 
 ## Consume the public SDK
 
+From a clean Linux checkout with Rustup, build and test both SDK archives with
+the toolchain pinned in `rust-toolchain.toml`:
+
+```sh
+cargo fetch --locked
+cargo test --workspace --offline --locked
+ci/package_sdks.sh
+```
+
+The archives used below are in `target/package/` (or
+`$CARGO_TARGET_DIR/package/` if you set a target directory).
+
 ### Task API component
 
 Install `onboard-task-api` for an application that submits, queries, amends, withdraws, or answers choices on tasks. This component contains Task API v1, including shared targets, choices, request identities, the v1 query envelope, failure codes, and the local Unix socket client. TaskExecutor and the full SDK use the same definitions.
@@ -91,7 +103,9 @@ plan contract.
 
 ## Reproduce the first software slice
 
-Fetch the locked build inputs and run the same offline checks as CI.
+On Linux, install Rustup, Python 3.12 and a C compiler. Run the SDK, Wasm and
+Runtime checks from the repository root. Only the fetch step needs network
+access after the toolchain and Wasm target are installed.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -100,7 +114,8 @@ ci/check.sh --fetch
 
 With the locked packages already available, run `ci/check.sh` without `--fetch`.
 The check prepares the Runtime inputs once and packages the public SDKs
-separately for their out-of-tree consumers.
+separately for their out-of-tree consumers. CI also builds the [S2 Host](#s2-host)
+and sets `S2_HOST_ARTIFACT` to run its four decision scenarios.
 
 `ci/test_composition.sh` uses `ci/package_sdks.sh` to package both public SDKs. It stages the manifests and consumers from `fixtures/sdk-consumers/` in separate workspaces for the full SDK and the standalone Task API. An out-of-tree client and skill use the full SDK. The fixture verifier tests the compiled Wasm callbacks and binds the resulting evidence to its test Library Release. The SDK client exercises the same Unix socket API used by applications. It checks the report and original-number queries, request replay and conflicts, protocol version handling, two injected sensor readings, early and in-flight cancellation, restart before and after Start and Revise commits, concurrent or repeated choice answers, and startup rejection for incompatible ABI or mismatching verification evidence.
 
@@ -338,7 +353,12 @@ Choose the direction from the installed, approved Library and Onboard Profile.
    `Client::query_device` to check the original device receipts independently
    of the effect verdict.
 
-Run the packaged software combination from the fixed checkout after `ci/check.sh` produces the test Skill Wasm.
+The optional Robot Control integration check requires three external inputs:
+the provider executable, its matching build record and the exact HD1910 fixture
+pinned in [the fixture manifest](fixtures/control/assembly.Cargo.toml.in).
+The current Robot Control source tree contains a different revision of that fixture.
+Run this check when you have the pinned inputs. To retain the test Skill Wasm,
+pass an output directory to `ci/check.sh`.
 
 ```sh
 python3 -B ci/control.py /absolute/path/to/robot-control \
@@ -357,7 +377,16 @@ Set `CONTROL_TARGET` and the Cargo target linker to cross-build the Skill test
 driver. Set `CONTROL_RUNNER` for the driver and `CONTROL_SERVICE_RUNNER` for the
 provider executable when either requires an emulator.
 
-Build the managed Runtime with `ci/build_runtime.sh`. The local composition check
+To build the managed Runtime on Linux with an empty Cargo cache, prepare its
+pinned inputs, fetch its own lockfile, then run the offline release build:
+
+```sh
+python3 -B ci/prepare.py
+cargo fetch --locked --manifest-path runtime/Cargo.toml
+ci/build_runtime.sh
+```
+
+The local composition check
 uses the same production build settings and builds the host under
 `fixtures/read-only-host/` in its own Cargo workspace. To build for ARM64,
 install the locked Rust toolchain with the `aarch64-unknown-linux-gnu` target
