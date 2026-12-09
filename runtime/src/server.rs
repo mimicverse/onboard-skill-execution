@@ -440,16 +440,9 @@ impl Runtime {
                 self.stop_workers();
                 return Ok(Wake::WorkerFailed);
             }
-            if stop_slot.is_some_and(|slot| woke(fds[slot].revents()).unwrap_or(false))
-                || stop_slot.is_some_and(|slot| {
-                    fds[slot]
-                        .revents()
-                        .intersects(PollFlags::ERR | PollFlags::HUP | PollFlags::NVAL)
-                })
+            if let Some(slot) = stop_slot
+                && woke(fds[slot].revents())?
             {
-                if let Some(slot) = stop_slot {
-                    woke(fds[slot].revents())?;
-                }
                 return Ok(Wake::Lifecycle);
             }
             if let Some(slot) = activation_slot
@@ -530,7 +523,7 @@ impl Runtime {
             if listener_events.contains(PollFlags::IN) {
                 // Keep only accepted peer I/O here. Surplus connections get no
                 // admission or in-process queue.
-                let free = capacity - peers.len() - usize::from(store_busy);
+                let free = capacity.saturating_sub(peers.len() + usize::from(store_busy));
                 for _ in 0..free.max(1) {
                     match accept_with(listener, SocketFlags::CLOEXEC | SocketFlags::NONBLOCK) {
                         Ok(socket) if free > 0 => {

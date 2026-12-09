@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
 
 # ci/check.sh prepares the locked Runtime inputs before this phase.
 cd "$(dirname "$0")/.."
@@ -34,12 +35,13 @@ trap cleanup EXIT
 profile=release
 fixture_target="$stage/target"
 CARGO_TARGET_DIR="$stage/package-target" ci/package_sdks.sh --allow-dirty
+# shellcheck source=runtime_build_env.sh
 source ci/runtime_build_env.sh
 build_release --manifest-path runtime/Cargo.toml --bin onboard-skill-execution-runtime
 build_release --manifest-path fixtures/read-only-host/Cargo.toml --bin read-only-fixture-host
-target=$(cargo metadata --manifest-path runtime/Cargo.toml --offline --locked --format-version 1 --no-deps | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
+target=$(cargo metadata --manifest-path runtime/Cargo.toml --offline --locked --format-version 1 --no-deps | python3 -B -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
 cargo_cache=$(realpath "${CARGO_HOME:-$HOME/.cargo}")
-sdk_version=$(cargo metadata --manifest-path Cargo.toml --offline --locked --format-version 1 --no-deps | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')
+sdk_version=$(cargo metadata --manifest-path Cargo.toml --offline --locked --format-version 1 --no-deps | python3 -B -c 'import json,sys; pkgs=json.load(sys.stdin)["packages"]; print(next(p["version"] for p in pkgs if p["name"]=="onboard-skill-execution-sdk"))')
 sdk_package="$stage/package-target/package/onboard-skill-execution-sdk-$sdk_version.crate"
 task_package="$stage/package-target/package/onboard-task-api-$sdk_version.crate"
 mkdir -p "$stage/consumer"/{sdk,task-api}
@@ -52,6 +54,10 @@ cp rust-toolchain.toml "$stage/consumer/"
 (
     cd "$stage/consumer"
     export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$cargo_cache=/cargo"
+    cargo clippy --offline --locked -p observation-skill-fixture \
+        --target wasm32-unknown-unknown --lib --target-dir "$fixture_target" -- -D warnings
+    cargo clippy --offline --locked -p skill-execution-client-fixture \
+        --all-targets --target-dir "$fixture_target" -- -D warnings
     cargo build --offline --locked --release -p observation-skill-fixture \
         --target wasm32-unknown-unknown --target-dir "$fixture_target"
     cargo tree --offline --locked -p observation-skill-fixture \
@@ -80,6 +86,7 @@ if grep -Eq 'onboard-skill-execution-sdk|onboard-skill-execution-runtime' "$stag
     exit 1
 fi
 tar -tzf "$task_package" > "$stage/task-api-package-files.log"
+cargo clippy --manifest-path "$task_consumer" --offline --locked --all-targets --target-dir "$stage/task-target" -- -D warnings
 cargo build --manifest-path "$task_consumer" --offline --locked --release --target-dir "$stage/task-target"
 task_client="$stage/task-target/release/task-api-client-fixture"
 
@@ -188,6 +195,11 @@ if [[ -n "${S2_HOST_ARTIFACT:-}" ]]; then
     run_s2 clarify s2-clarification
     run_s2 withdraw s2-withdraw
     run_s2 unload s2-unload
+elif [[ ${CI:-} == true ]]; then
+    echo "S2_HOST_ARTIFACT is required when CI=true to verify all 4 S2 scenarios" >&2
+    exit 1
+else
+    echo "WARNING: S2_HOST_ARTIFACT is unset; skipping 4 S2 composition scenarios (complete, clarify, withdraw, unload)" >&2
 fi
 mkdir "$stage/restart"
 start_host before-restart "$stage/restart" 42 hold-source

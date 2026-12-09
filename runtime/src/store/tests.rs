@@ -117,6 +117,7 @@ fn live_manual_task_and_original_request_survive_finite_deadlines() -> Result<()
                 grant: 11,
                 device_generation: Some(12),
                 handed_back: true,
+                world_reset_verified: false,
                 evidence: "confirmed fixture handback".into(),
             })
             .unwrap(),
@@ -213,6 +214,7 @@ fn managed_drain_keeps_late_handback_without_reporting_success() -> Result<()> {
                 grant: 1,
                 device_generation: Some(7),
                 handed_back: true,
+                world_reset_verified: false,
                 evidence: "fixture confirmation".into(),
             })
             .unwrap(),
@@ -419,6 +421,7 @@ fn expired_device_requests_remain_readable_without_rescheduling_their_deadline()
                 grant: 1,
                 device_generation: Some(1),
                 handed_back: true,
+                world_reset_verified: false,
                 evidence: "confirmed fixture handback".into(),
             })
             .unwrap(),
@@ -492,6 +495,7 @@ fn failed_explicit_cancel_retains_expired_requests_until_its_retry_settles() -> 
             grant: 7,
             device_generation: Some(9),
             handed_back,
+            world_reset_verified: false,
             evidence: String::new(),
         })
         .unwrap(),
@@ -691,6 +695,7 @@ fn previous_boot_device_requests_become_reclaimable_after_handback() -> Result<(
         grant: 1,
         device_generation: Some(1),
         handed_back: true,
+        world_reset_verified: false,
         evidence: "confirmed fixture handback".into(),
     })
     .unwrap();

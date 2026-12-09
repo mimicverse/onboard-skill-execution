@@ -19,6 +19,7 @@ pub use onboard_task_api::client::ClientError;
 #[doc(hidden)]
 pub use onboard_task_api::client::DeadlineStream;
 
+/// Local Unix-socket client for Skill Execution discovery, execution, and Task API calls.
 pub struct Client {
     task: TaskClient,
 }

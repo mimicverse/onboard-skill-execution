@@ -79,7 +79,8 @@ for (const input of modules) {
   const path = await realpath(resolve(stage.path, input))
   if (!root || !contains(root, path)) throw new Error(`Unexpected S2 build input: ${input}`)
   if (namespace === 'node_modules') {
-    const name = relative(moduleRoot, path).split(sep)[0]
+    const parts = relative(moduleRoot, path).split(sep)
+    const name = parts[0].startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0]
     if (!Object.hasOwn(lock.packages[''].dependencies, name)) {
       throw new Error(`Unpinned dependency reached the S2 host: ${name}`)
     }

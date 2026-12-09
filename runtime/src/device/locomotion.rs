@@ -221,9 +221,12 @@ impl Runtime {
             return Ok(false);
         }
         let (original, _) = store::device_readback(&store.connection, session.origin.execution_id)?;
-        let outcomes = ReceiptOutcomes::default();
+        let acquired = original
+            .acquisition
+            .as_ref()
+            .and_then(|receipt| serde_json::from_slice::<control::Outcome>(&receipt.outcome).ok());
         Ok(matches!(
-            cached_outcome(&outcomes.acquisition, original.acquisition.as_ref()),
+            acquired,
             Some(control::Outcome::ManualLocomotionGranted { .. })
         ))
     }
@@ -455,7 +458,11 @@ impl Runtime {
         } else {
             opening_ms
         });
-        let selected_binding = &config.bindings[&method.steps[0].binding_id];
+        let selected_binding = method
+            .steps
+            .first()
+            .and_then(|step| config.bindings.get(&step.binding_id))
+            .ok_or(Error::CorruptStore)?;
         if let Some(Scalar::WalkTarget(speed)) = work.target.scalar {
             let selected = client.call(&control::Request::QueryMode {
                 binding: action.run_binding.clone(),

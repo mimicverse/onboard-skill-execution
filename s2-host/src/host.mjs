@@ -197,7 +197,6 @@ function registerAttemptAdapter(ctx, options, scope) {
     async prepareExtensions({ body, sessionId: requester, purpose: auxiliary, signal: live }) {
       if (requester !== sessionId || auxiliary !== undefined || state.requests >= config.maxRequests) {
         cancel()
-        live.throwIfAborted()
       }
       state.requests += 1
       requireValidHistory()
@@ -422,6 +421,7 @@ const bridgeConfig = z.strictObject({ authorize: z.function(), recall: z.functio
 export function attachS2Service(server, host, input) {
   const config = bridgeConfig.parse(input)
   const sockets = new Set()
+  const handles = new Set()
   async function handle(socket) {
     sockets.add(socket)
     const controller = new AbortController()
@@ -436,10 +436,16 @@ export function attachS2Service(server, host, input) {
     }
     const authorizeCurrent = async signal => {
       signal.throwIfAborted()
-      const [response] = await Promise.all([
-        receive(), writeFrame(socket, { type: 'authorize' }, config.frameBytes),
-      ])
-      return response?.allowed === true
+      const onAbort = () => socket.destroy()
+      signal.addEventListener('abort', onAbort, { once: true })
+      try {
+        const [response] = await Promise.all([
+          receive(), writeFrame(socket, { type: 'authorize' }, config.frameBytes),
+        ])
+        return response?.allowed === true
+      } finally {
+        signal.removeEventListener('abort', onAbort)
+      }
     }
     const requestFrame = receive()
     const read = (async () => {
@@ -485,10 +491,15 @@ export function attachS2Service(server, host, input) {
       sockets.delete(socket)
     }
   }
-  server.on('connection', handle)
+  const onConnection = socket => {
+    const task = handle(socket).finally(() => handles.delete(task))
+    handles.add(task)
+  }
+  server.on('connection', onConnection)
   return async () => {
-    server.off('connection', handle)
+    server.off('connection', onConnection)
     for (const socket of sockets) socket.destroy()
+    await Promise.allSettled([...handles])
     await host.close()
   }
 }

@@ -19,6 +19,7 @@ use crate::task::{
 };
 use crate::wire::{self, Failure, Interface, Operation, Outcome, Reply, Request};
 
+/// Error returned by a local Task API or Skill Execution client call.
 #[derive(Debug, thiserror::Error)]
 pub enum ClientError {
     #[error("local task API transport failed: {0}")]
@@ -29,11 +30,13 @@ pub enum ClientError {
     UnexpectedOutcome,
 }
 
+/// Outcome of attempting to withdraw a Task submission before admission.
 pub enum SubmissionWithdrawal {
     PreventedAdmission,
     Task(Box<TaskRecord>),
 }
 
+/// Local Unix-socket client for the versioned Task API v1 endpoint.
 pub struct Client {
     endpoint: PathBuf,
     deadline: Deadline,

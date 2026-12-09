@@ -396,7 +396,7 @@ pub(crate) struct Grid {
 }
 
 fn hex(digest: &[u8]) -> String {
-    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+    crate::catalog::format_digest(digest)
 }
 
 pub(super) fn approved_entry<'a>(

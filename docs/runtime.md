@@ -627,7 +627,7 @@ Set `output` to a new directory under an existing parent. Pass the Robot Control
 CC_aarch64_unknown_linux_gnu="$aarch64_cc" \
 CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER="$aarch64_cc" \
   python3 -B ci/release_intake.py --build-release "$output" \
-    --control-sdk "$ONBOARD_SDK_DIR/onboard-robot-control-sdk-0.1.0.crate"
+    --control-sdk "$ONBOARD_SDK_DIR/onboard-robot-control-sdk-0.2.0.crate"
 ```
 
 Keep the output directory together. `handoff.json` identifies the two SDK archives and both runtime executables, `release-records.json` selects the ARM64 artifacts for assembly, and `SHA256SUMS` covers the outputs. Paths are relative to the handoff directory. Verify and reproduce the board records with `python3 -B ci/release_intake.py "$output/handoff.json"`.
