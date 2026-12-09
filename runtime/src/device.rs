@@ -1823,6 +1823,7 @@ mod tests {
             grant: 7,
             device_generation: Some(9),
             handed_back: true,
+            world_reset_verified: false,
             evidence: "stopped".into(),
         })));
         assert!(current_status(&action, snapshot(live)).is_none());
@@ -1902,6 +1903,7 @@ mod tests {
             grant: 5,
             device_generation: Some(6),
             handed_back: true,
+            world_reset_verified: false,
             evidence: "stopped".into(),
         }));
         closed.outcome.insert(0, b' ');

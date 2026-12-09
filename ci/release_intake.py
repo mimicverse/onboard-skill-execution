@@ -49,7 +49,11 @@ def checked_path(directory, asset):
 
 def package_member(package, name):
     root = Path(package.name).name.removesuffix(".crate")
-    return package.extractfile(f"{root}/{name}").read()
+    stream = package.extractfile(f"{root}/{name}")
+    if stream is None:
+        raise ValueError(f"Missing expected archive member: {root}/{name}")
+    with stream:
+        return stream.read()
 
 
 def version_number(text):
@@ -240,7 +244,7 @@ def build_release(output, checkout, control_path, *, sdk_record=None, sdk_record
         raise ValueError("Build the handoff from a clean checkout")
     if not candidate:
         git(checkout, "merge-base", "--is-ancestor", source, "refs/remotes/origin/main")
-    if output.exists():
+    if output.exists() or output.is_symlink():
         raise ValueError(f"Release output already exists: {output}")
     with tarfile.open(control_path, "r:gz") as control:
         revision = json.loads(package_member(control, ".cargo_vcs_info.json"))["git"]
@@ -325,6 +329,8 @@ def build_release(output, checkout, control_path, *, sdk_record=None, sdk_record
         (stage / "SHA256SUMS").write_text("".join(
             f"{digest(path)}  {path.relative_to(stage)}\n" for path in files
         ))
+        if output.exists() or output.is_symlink():
+            raise ValueError(f"Release output already exists: {output}")
         stage.rename(output)
 
 

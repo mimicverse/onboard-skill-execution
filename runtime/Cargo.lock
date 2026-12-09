@@ -265,7 +265,7 @@ checksum = "685a9ac4b61f4e728e1d2c6a7844609c16527aeb5e6c865915c08e619c16410f"
 
 [[package]]
 name = "onboard-robot-control-sdk"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rustix",
  "serde",
@@ -274,7 +274,7 @@ dependencies = [
 
 [[package]]
 name = "onboard-skill-execution-runtime"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "onboard-robot-control-sdk",
  "onboard-skill-execution-sdk",
@@ -291,7 +291,7 @@ dependencies = [
 
 [[package]]
 name = "onboard-skill-execution-sdk"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "onboard-task-api",
  "prost",
@@ -299,7 +299,7 @@ dependencies = [
 
 [[package]]
 name = "onboard-task-api"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "prost",
  "rustix",

@@ -521,13 +521,13 @@ After verifying the archive SHA-256, unpack it into the consuming workspace.
 
 ```sh
 mkdir -p vendor/onboard-task-api
-tar -xzf /path/to/onboard-task-api-0.1.0.crate \
+tar -xzf /path/to/onboard-task-api-0.1.1.crate \
   --strip-components=1 -C vendor/onboard-task-api
 ```
 
 ```toml
 [dependencies]
-onboard-task-api = { version = "=0.1.0", path = "vendor/onboard-task-api" }
+onboard-task-api = { version = "=0.1.1", path = "vendor/onboard-task-api" }
 ```
 
 Use `onboard_task_api::client::Client::new` with the assembly-provided socket and timeout. Commit the consumer's Cargo lockfile. The formal check builds a client in a separate workspace from this archive and exercises the compatible protocol, an executor-driven task, and original operation dispositions after restart.
@@ -542,7 +542,7 @@ into the same consuming workspace.
 
 ```sh
 mkdir -p vendor/onboard-skill-execution-sdk
-tar -xzf /path/to/onboard-skill-execution-sdk-0.1.0.crate \
+tar -xzf /path/to/onboard-skill-execution-sdk-0.1.1.crate \
   --strip-components=1 -C vendor/onboard-skill-execution-sdk
 ```
 
@@ -550,7 +550,7 @@ Reference that directory in the consuming crate and commit its own Cargo lockfil
 
 ```toml
 [dependencies]
-onboard-skill-execution-sdk = { version = "=0.1.0", path = "vendor/onboard-skill-execution-sdk" }
+onboard-skill-execution-sdk = { version = "=0.1.1", path = "vendor/onboard-skill-execution-sdk" }
 
 [patch.crates-io]
 onboard-task-api = { path = "vendor/onboard-task-api" }
@@ -627,7 +627,7 @@ Set `output` to a new directory under an existing parent. Pass the Robot Control
 CC_aarch64_unknown_linux_gnu="$aarch64_cc" \
 CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER="$aarch64_cc" \
   python3 -B ci/release_intake.py --build-release "$output" \
-    --control-sdk "$ONBOARD_SDK_DIR/onboard-robot-control-sdk-0.1.0.crate"
+    --control-sdk "$ONBOARD_SDK_DIR/onboard-robot-control-sdk-0.2.0.crate"
 ```
 
 Keep the output directory together. `handoff.json` identifies the two SDK archives and both runtime executables, `release-records.json` selects the ARM64 artifacts for assembly, and `SHA256SUMS` covers the outputs. Paths are relative to the handoff directory. Verify and reproduce the board records with `python3 -B ci/release_intake.py "$output/handoff.json"`.

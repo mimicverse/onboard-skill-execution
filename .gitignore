@@ -3,5 +3,7 @@
 
 /target/
 /runtime/target/
+/fixtures/read-only-host/target/
 /s2-host/node_modules/
 /s2-host/dist/
+**/__pycache__/

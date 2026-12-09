@@ -38,8 +38,10 @@ def build_input(member, destination):
 
 
 def install(prepared, target):
-    if package_files(target) != package_files(prepared):
-        if target.exists():
+    if not target.is_dir() or target.is_symlink() or package_files(target) != package_files(prepared):
+        if target.is_symlink() or target.is_file():
+            target.unlink()
+        elif target.is_dir():
             shutil.rmtree(target)
         prepared.rename(target)
 
@@ -86,7 +88,15 @@ def prepare(root):
         with TemporaryDirectory(dir=target.parent) as directory:
             stage = Path(directory)
             with tarfile.open(fileobj=BytesIO(data), mode="r:gz") as archive:
-                archive.extractall(stage, filter=build_input)
+                members = archive.getmembers()
+                if any(
+                    not (m.isfile() or m.isdir())
+                    or Path(m.name).parts[:1] != (package,)
+                    or ".." in Path(m.name).parts
+                    for m in members
+                ):
+                    raise ValueError(f"Unexpected archive member in {package}.crate")
+                archive.extractall(stage, members=members, filter=build_input)
             unpacked = stage / package
             check_source(unpacked, revision)
             install(unpacked, target)

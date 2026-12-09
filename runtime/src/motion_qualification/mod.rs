@@ -149,10 +149,7 @@ mod tests {
     use sha2::{Digest, Sha256};
 
     fn hex_sha256(bytes: &[u8]) -> String {
-        Sha256::digest(bytes)
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect()
+        crate::catalog::format_digest(&Sha256::digest(bytes))
     }
 
     fn write_fixture(
@@ -233,7 +230,7 @@ mod tests {
                 "motion_protection_sha256": "b".repeat(64),
                 "mode": "bipedal_walk",
                 "contract": "walk-v1",
-                "model_sha256": hex_sha256(&[]).replace(&hex_sha256(&[]), &"11".repeat(32)),
+                "model_sha256": "11".repeat(32),
                 "manifest_sha256": "22".repeat(32),
             },
             "control_sdk": {"source_commit": "c".repeat(40), "sha256": "d".repeat(64)},

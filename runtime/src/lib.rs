@@ -365,8 +365,13 @@ impl<S> Config<S> {
                 )));
             }
         }
-        let task_methods =
-            task::validate_methods(task_methods, &catalog, &limits, robot_control.as_ref())?;
+        let task_methods = task::validate_methods(
+            task_methods,
+            &catalog,
+            &limits,
+            robot_control.as_ref(),
+            bounded_simulation,
+        )?;
         if bounded_simulation {
             task::validate_bounded_simulation(&catalog, &task_methods)?;
         }

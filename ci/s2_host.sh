@@ -3,8 +3,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
 cd "$(dirname "$0")/.."
 
+if [[ $# -ne 2 ]]; then
+    echo "Usage: ci/s2_host.sh <harness-checkout> <artifact-directory>" >&2
+    exit 2
+fi
 umask 022
 source_checkout=$1
 artifact_directory=$2

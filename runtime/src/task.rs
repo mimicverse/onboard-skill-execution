@@ -50,6 +50,7 @@ pub(crate) fn validate_methods<M>(
     catalog: &Catalog<M>,
     limits: &Limits,
     control: Option<&RobotControl>,
+    bounded_simulation: bool,
 ) -> Result<BTreeMap<String, TaskMethod>> {
     let mut registered = BTreeMap::new();
     for method in methods {
@@ -134,7 +135,7 @@ pub(crate) fn validate_methods<M>(
                 io_reserve
             };
             if !entry.uses_motion()
-                || !entry.allows_execution(cfg!(target_arch = "x86_64"))
+                || !entry.allows_execution(bounded_simulation)
                 || !control.is_some_and(|control| control.bindings.contains_key(&step.binding_id))
                 || std::time::Duration::from_millis(window.get()) <= minimum_authority
             {
@@ -811,5 +812,126 @@ fn task_record_outcome(connection: &Connection, task: Option<store::Task>) -> Re
     match task {
         Some(task) => Ok(Outcome::TaskRecord(store::task_record(connection, task)?)),
         None => Ok(undisclosed()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+    use std::num::{NonZeroU64, NonZeroUsize};
+    use std::time::Duration;
+
+    use onboard_skill_execution_sdk::identity::{Binding, ReleaseRef, TypeRef, ValueEncoding};
+    use onboard_skill_execution_sdk::library::{
+        LibraryFormat, MotionPurpose, SkillContract, SkillEntry, VerifiedEntry, WALK_PLAN_SCOPE,
+    };
+    use onboard_skill_execution_sdk::skill::{Scalar, Value};
+
+    use super::*;
+    use crate::catalog::{Catalog, Entry};
+    use crate::{ControlBinding, DeviceReadbackLimits};
+
+    fn test_limits() -> Limits {
+        Limits {
+            task_window_ms: 60_000,
+            retention_policy: "bounded".into(),
+            retention_ms: 60_000,
+            max_settled_previous_boot_requests: NonZeroU64::new(16).unwrap(),
+            finalization_bound_ms: 1_000,
+            io_timeout: Duration::from_millis(500),
+            max_api_connections: NonZeroUsize::new(8).unwrap(),
+            artifact_bytes: 1024,
+            guest_memory_bytes: 65_536,
+            guest_table_elements: 64,
+            guest_fuel: 10_000,
+            early_cancel_reserve: 1,
+            max_active_tasks: 4,
+            max_task_steps: 4,
+        }
+    }
+
+    #[test]
+    fn bounded_simulation_manual_motion_requires_bounded_simulation_mode() {
+        let target_type = TypeRef {
+            name: "enable".into(),
+            version: "1".into(),
+            unit: "1".into(),
+            reference_frame: "body".into(),
+            encoding: ValueEncoding::Boolean as i32,
+        };
+        let binding = Binding {
+            id: "body".into(),
+            role: "body".into(),
+            object: "robot".into(),
+            evidence_source: "sim".into(),
+            generation: 1,
+            scope_version: 1,
+        };
+        let entry = Entry {
+            verified: VerifiedEntry {
+                entry: Some(SkillEntry {
+                    id: "walk".into(),
+                    operating_scope: WALK_PLAN_SCOPE.into(),
+                    ..SkillEntry::default()
+                }),
+                ..VerifiedEntry::default()
+            },
+            contract: SkillContract {
+                id: "walk".into(),
+                target_type: Some(target_type),
+                max_runtime_ms: 1_000,
+                ..SkillContract::default()
+            },
+            module: (),
+            bindings: BTreeMap::from([(binding.id.clone(), binding)]),
+            motion_purpose: Some(MotionPurpose::BoundedSimulationExecution),
+            test_evidence_sha256: vec![0; 32],
+        };
+        let catalog = Catalog {
+            reference: ReleaseRef::default(),
+            format: LibraryFormat::EntryMetadata,
+            entries: BTreeMap::from([("walk".into(), entry)]),
+        };
+        let control = RobotControl {
+            bindings: BTreeMap::from([(
+                "body".into(),
+                ControlBinding {
+                    run_binding: "body".into(),
+                    mode: "bipedal_walk".into(),
+                    resources: vec!["hip".into()],
+                },
+            )]),
+            readback: DeviceReadbackLimits {
+                concurrency: NonZeroUsize::new(1).unwrap(),
+                reply_reserve_ms: NonZeroU64::new(100).unwrap(),
+            },
+            connect: Box::new(|_| Err(std::io::Error::other("unused"))),
+        };
+        let limits = test_limits();
+        let make_method = || {
+            vec![TaskMethod {
+                method_id: "bipedal.walk".into(),
+                version: "1".into(),
+                steps: vec![MethodStep {
+                    entry_id: "walk".into(),
+                    binding_id: "body".into(),
+                    allowed_targets: vec![Value {
+                        scalar: Some(Scalar::Boolean(true)),
+                    }],
+                    previous_result: None,
+                }],
+                decision: None,
+                manual_authorization_ms: NonZeroU64::new(5_000),
+            }]
+        };
+
+        assert!(
+            validate_methods(make_method(), &catalog, &limits, Some(&control), false).is_err(),
+            "non-simulation runtime must reject BoundedSimulationExecution manual motion"
+        );
+        assert!(
+            validate_methods(make_method(), &catalog, &limits, Some(&control), true).is_ok(),
+            "bounded simulation runtime must accept BoundedSimulationExecution manual motion"
+        );
     }
 }

@@ -14,4 +14,6 @@ if [[ $# == 0 && -n $(git status --porcelain) ]]; then
     exit 1
 fi
 
-exec cargo package --offline --locked -p onboard-task-api -p onboard-skill-execution-sdk "$@"
+cargo package --offline --locked -p onboard-task-api -p onboard-skill-execution-sdk "$@"
+target_dir="${CARGO_TARGET_DIR:-target}"
+python3 -B ci/check_disclosure.py --artifact "$target_dir/package"

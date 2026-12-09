@@ -8,4 +8,4 @@ edition = "2024"
 publish = false
 
 [dependencies]
-onboard-task-api = { path = "../task-api", version = "=0.1.0" }
+onboard-task-api = { path = "../task-api", version = "=0.1.1" }

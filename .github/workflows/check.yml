@@ -25,26 +25,43 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Load optional private disclosure rules
+        env:
+          DISCLOSURE_RULES_JSON: ${{ secrets.DISCLOSURE_RULES_JSON }}
+        run: |
+          if [[ -n "$DISCLOSURE_RULES_JSON" ]]; then
+            rules_file="$RUNNER_TEMP/disclosure-rules.json"
+            printf '%s\n' "$DISCLOSURE_RULES_JSON" > "$rules_file"
+            printf 'DISCLOSURE_RULES_FILE=%s\n' "$rules_file" >> "$GITHUB_ENV"
+          fi
       - name: Check hardware-neutral disclosure hygiene
         run: python3 -B ci/check_disclosure.py --repo .
       - name: Lint shell scripts
-        run: shellcheck ci/*.sh
+        run: shellcheck -x -P SCRIPTDIR ci/*.sh
       - name: Fetch the locked Robot Control SDK
         env:
           GH_TOKEN: ${{ github.token }}
-          ONBOARD_SDK_RELEASE_TAG: ${{ inputs.sdk_release_tag || vars.ONBOARD_SDK_RELEASE_TAG || 'v0.4.0' }}
+          ONBOARD_SDK_RELEASE_TAG: ${{ inputs.sdk_release_tag || vars.ONBOARD_SDK_RELEASE_TAG || 'v0.4.1' }}
         run: |
           sdk_dir=$(mktemp -d "$RUNNER_TEMP/onboard-sdks.XXXXXX")
           gh release download --repo mimicverse/onboard --dir "$sdk_dir" \
             --pattern 'onboard-robot-control-sdk-*.crate' -- "$ONBOARD_SDK_RELEASE_TAG"
+          (cd "$sdk_dir" && sha256sum onboard-*.crate | sort) > "$RUNNER_TEMP/consumed-sdk-sha256.txt"
+          cat "$RUNNER_TEMP/consumed-sdk-sha256.txt"
           printf 'ONBOARD_SDK_DIR=%s\n' "$sdk_dir" >> "$GITHUB_ENV"
-      - name: Install the locked Rust Wasm target
-        run: rustup target add wasm32-unknown-unknown
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: consumed-sdk-sha256
+          path: ${{ runner.temp }}/consumed-sdk-sha256.txt
+          if-no-files-found: error
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: s2-host/package.json
-      - name: Check S2 Host JavaScript syntax
-        run: node --check s2-host/src/host.mjs && node --check s2-host/src/service.mjs
+      - name: Check S2 Host and fixture JavaScript syntax
+        run: |
+          while IFS= read -r script; do
+            node --check "$script"
+          done < <(find s2-host fixtures/s2 -name '*.mjs' -not -path '*/node_modules/*' | sort)
       - name: Fetch the locked DeepSeek Harness source
         run: |
           source_checkout="$RUNNER_TEMP/deepseek-harness"
@@ -59,4 +76,4 @@ jobs:
       - name: Verify the SDK, runtime, and S2 composition
         run: S2_HOST_ARTIFACT="$RUNNER_TEMP/s2-host" ci/check.sh --fetch
       - name: Verify public SDK packaging
-        run: ci/package_sdks.sh --allow-dirty
+        run: ci/package_sdks.sh

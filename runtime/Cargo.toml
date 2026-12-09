@@ -4,7 +4,7 @@
 [package]
 name = "onboard-skill-execution-runtime"
 description = "Onboard reference task and skill execution runtime"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.93"
 license = "GPL-3.0-only"
@@ -12,8 +12,8 @@ repository = "https://github.com/mimicverse/onboard-skill-execution"
 publish = false
 
 [dependencies]
-onboard-robot-control-sdk = { version = "=0.1.0", path = "target/inputs/onboard-robot-control-sdk-f192c666cea7b72b5b6a4c86402fd08475e36495f9f7a5a75ec793f1e3d7773f" }
-onboard-skill-execution-sdk = { path = "target/inputs/public-sdk/sdk", version = "=0.1.0" }
+onboard-robot-control-sdk = { version = "=0.2.0", path = "target/inputs/onboard-robot-control-sdk-2df16e8eb99682ba1ce9d8fe3cea1ebbc0bb14946fe4b8da78dd4b6789e7f93c" }
+onboard-skill-execution-sdk = { path = "target/inputs/public-sdk/sdk", version = "=0.1.1" }
 prost = "0.14"
 thiserror = "2"
 rusqlite = { version = "0.38", features = ["bundled"] }
@@ -25,7 +25,7 @@ signal-hook = { version = "0.4", default-features = false }
 wasmi = { version = "0.46", default-features = false, features = ["std"] }
 
 [package.metadata.robot-control]
-source-commit = "cc00d2202be13f4e79511ff837b521ec850182d8"
+source-commit = "0d69dcd021bc46791027fa415187e191344f4fc9"
 
 [lints.clippy]
 undocumented_unsafe_blocks = "deny"

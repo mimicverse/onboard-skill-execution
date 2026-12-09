@@ -57,7 +57,7 @@ pub fn retained_after_amendment(client: &Client) -> FixtureResult<()> {
     let revision = amended.task.ok_or("missing amended task")?.revision;
     assert_eq!(
         client.query_task(TaskQuery::TaskId(task.task_id))?.choices,
-        [event.clone()]
+        std::slice::from_ref(event)
     );
     let old = change(
         &pending,
@@ -158,7 +158,7 @@ pub(crate) fn delegator(client: &Client) -> FixtureResult<()> {
     let task_id = first.receipt.as_ref().unwrap().task_id;
     assert_eq!(
         client.query_task(TaskQuery::TaskId(task_id))?.choices,
-        [event.clone()]
+        std::slice::from_ref(event)
     );
 
     let wrong = change(&first, &owner, "wrong-revise", OperationKind::Revise, false);
@@ -475,7 +475,7 @@ pub fn expired_choice_task_query(client: &Client) -> FixtureResult<()> {
     let waiting = wait(client, receipt.execution_id, ExecutionState::AwaitingChoice)?;
     let choice = waiting.choice.ok_or("missing open choice")?;
     let task = client.query_task(TaskQuery::TaskId(receipt.task_id))?;
-    assert_eq!(task.choices, [choice.clone()]);
+    assert_eq!(task.choices, std::slice::from_ref(&choice));
     let now = client.preflight(0)?.now_ms;
     assert!(now < choice.deadline_ms && choice.deadline_ms < task_deadline);
     thread::sleep(Duration::from_millis(choice.deadline_ms - now + 10));

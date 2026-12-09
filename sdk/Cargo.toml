@@ -12,7 +12,7 @@ repository.workspace = true
 
 [dependencies]
 prost.workspace = true
-onboard-task-api = { path = "../task-api", version = "=0.1.0" }
+onboard-task-api = { path = "../task-api", version = "=0.1.1" }
 
 [lints]
 workspace = true
