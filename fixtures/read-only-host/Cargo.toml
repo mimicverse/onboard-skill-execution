@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 mimicverse.ai
+# SPDX-License-Identifier: GPL-3.0-only
+
+[workspace]
+resolver = "3"
+
+[package]
+name = "read-only-fixture-host"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "read-only-fixture-host"
+path = "src/main.rs"
+
+[dependencies]
+onboard-skill-execution-runtime = { path = "../../runtime" }
+onboard-skill-execution-sdk = { path = "../../runtime/target/inputs/public-sdk/sdk" }
+prost = "0.14"
+rustix = { version = "1.1", features = ["process", "time"] }
+sha2 = "0.10"
+wasmi = { version = "0.46", default-features = false, features = ["std"] }

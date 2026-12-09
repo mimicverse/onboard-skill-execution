@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 mimicverse.ai
+# SPDX-License-Identifier: GPL-3.0-only
+
+/target/
+/runtime/target/
+/s2-host/node_modules/
+/s2-host/dist/

@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 mimicverse.ai
+# SPDX-License-Identifier: GPL-3.0-only
+
+[package]
+name = "task-api-client-fixture"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+onboard-task-api = { path = "../task-api", version = "=0.1.0" }

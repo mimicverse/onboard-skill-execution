@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 mimicverse.ai
+# SPDX-License-Identifier: GPL-3.0-only
+
+[workspace]
+members = ["task-api", "sdk"]
+exclude = ["runtime", "fixtures"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+license = "GPL-3.0-only"
+repository = "https://github.com/mimicverse/onboard-skill-execution"
+
+[workspace.dependencies]
+prost = "0.14"
+thiserror = "2"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
