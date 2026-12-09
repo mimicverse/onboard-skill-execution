@@ -12,7 +12,7 @@ repository = "https://github.com/mimicverse/onboard-skill-execution"
 publish = false
 
 [dependencies]
-onboard-robot-control-sdk = { version = "=0.2.0", path = "target/inputs/onboard-robot-control-sdk-aaa7e2de94df4fcba6a2fb31e76610a7213ab215a29f5afba197c1f05a3797df" }
+onboard-robot-control-sdk = { version = "=0.2.0", path = "target/inputs/onboard-robot-control-sdk-22004aec8c8e07e6ac94d53b63bba1d302c8c2740ca41d0c2e5906d6aa25478a" }
 onboard-skill-execution-sdk = { path = "target/inputs/public-sdk/sdk", version = "=0.1.0" }
 prost = "0.14"
 thiserror = "2"
@@ -25,7 +25,7 @@ signal-hook = { version = "0.4", default-features = false }
 wasmi = { version = "0.46", default-features = false, features = ["std"] }
 
 [package.metadata.robot-control]
-source-commit = "f5248b06707f9393516358ade75b0bbed1ce6262"
+source-commit = "e34cd2931ecc40c6e8e3342b89eea46bd639f733"
 
 [lints.clippy]
 undocumented_unsafe_blocks = "deny"
